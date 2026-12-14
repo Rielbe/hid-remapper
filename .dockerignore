@@ -1,0 +1,3 @@
+# The image only needs the build script; the repo is mounted at run time.
+*
+!docker-build.sh
