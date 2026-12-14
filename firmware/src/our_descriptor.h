@@ -13,7 +13,7 @@
 
 #define MAX_INPUT_REPORT_ID 3
 
-#define NOUR_DESCRIPTORS 6
+#define NOUR_DESCRIPTORS 7
 
 typedef void (*device_connected_t)(uint16_t interface, uint16_t vid, uint16_t pid);
 typedef void (*device_disconnected_t)(uint8_t dev_addr);
@@ -28,11 +28,17 @@ typedef void (*clear_report_t)(uint8_t* report, uint8_t report_id, uint16_t len)
 typedef int32_t (*default_value_t)(uint32_t usage);
 typedef void (*sanitize_report_t)(uint8_t report_id, uint8_t* buffer, uint16_t len);
 typedef bool (*should_cause_wakeup_t)(uint8_t report_id, const uint8_t* buffer, uint16_t len);
+typedef bool (*send_report_hook_t)(uint8_t report_id, const uint8_t* buffer, uint16_t len);
 
 struct our_descriptor_def_t {
     uint8_t idx;
+    // The descriptor that mappings are built against.
     const uint8_t* descriptor;
     uint32_t descriptor_length;
+    // If set, the descriptor the host sees instead of the one above. Only makes
+    // sense together with send_report, which then has to translate the reports.
+    const uint8_t* usb_descriptor = nullptr;
+    uint32_t usb_descriptor_length = 0;
     uint16_t vid = 0;
     uint16_t pid = 0;
     device_connected_t device_connected = nullptr;
@@ -48,6 +54,8 @@ struct our_descriptor_def_t {
     default_value_t default_value = nullptr;
     sanitize_report_t sanitize_report = nullptr;
     should_cause_wakeup_t should_cause_wakeup = nullptr;
+    // If set, finished input reports go here instead of straight to the host.
+    send_report_hook_t send_report = nullptr;
     // For unmapped passthrough with gamepad normalization on: pairs of
     // { normalized input usage, our usage }. Our usages listed here get their
     // input from the normalized usage; our usages not listed that appear as

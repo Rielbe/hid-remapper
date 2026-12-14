@@ -16,6 +16,7 @@
 #include "our_descriptor.h"
 #include "platform.h"
 #include "remapper.h"
+#include "rumble.h"
 
 #define MAX_REPORT_SIZE 64
 
@@ -1535,7 +1536,11 @@ bool send_report(send_report_t do_send_report) {
 
     bool sent = false;
     if (our_descriptor == &our_descriptors[our_descriptor_number]) {
-        sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
+        if (our_descriptor->send_report != nullptr) {
+            sent = our_descriptor->send_report(report_id, outgoing_reports[or_head] + 1, report_sizes[report_id]);
+        } else {
+            sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
+        }
     }
 
     // XXX even if not sent?
@@ -2250,6 +2255,7 @@ void set_monitor_enabled(bool enabled) {
 
 void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, uint8_t hub_port) {
     hub_ports[interface >> 8] = (hub_port != 0) ? hub_port : HUB_PORT_NONE;
+    rumble_device_connected(interface, vid, pid);
     if (our_descriptor->device_connected != nullptr) {
         our_descriptor->device_connected(interface, vid, pid);
     }
@@ -2259,6 +2265,7 @@ void device_disconnected_callback(uint8_t dev_addr) {
     if (our_descriptor->device_disconnected != nullptr) {
         our_descriptor->device_disconnected(dev_addr);
     }
+    rumble_device_disconnected(dev_addr);
     clear_descriptor_data(dev_addr);
     uint8_t hub_port = hub_ports[dev_addr];
     if ((hub_port != 0) && (hub_port != HUB_PORT_NONE)) {

@@ -95,6 +95,12 @@ const uint8_t configuration_descriptor5[] = {
     TUD_HID_DESCRIPTOR(1, 0, HID_ITF_PROTOCOL_NONE, config_report_descriptor_length, 0x83, CFG_TUD_HID_EP_BUFSIZE, 1),
 };
 
+const uint8_t configuration_descriptor6[] = {
+    TUD_CONFIG_DESCRIPTOR(1, 2, 0, TUD_CONFIG_DESC_LEN + TUD_HID_INOUT_DESC_LEN + TUD_HID_DESC_LEN, 0, 100),
+    TUD_HID_INOUT_DESCRIPTOR(0, 0, HID_ITF_PROTOCOL_NONE, our_descriptors[6].usb_descriptor_length, 0x02, 0x81, CFG_TUD_HID_EP_BUFSIZE, 8),
+    TUD_HID_DESCRIPTOR(1, 0, HID_ITF_PROTOCOL_NONE, config_report_descriptor_length, 0x83, CFG_TUD_HID_EP_BUFSIZE, 1),
+};
+
 const uint8_t* configuration_descriptors[] = {
     configuration_descriptor0,
     configuration_descriptor1,
@@ -102,6 +108,7 @@ const uint8_t* configuration_descriptors[] = {
     configuration_descriptor3,
     configuration_descriptor4,
     configuration_descriptor5,
+    configuration_descriptor6,
 };
 
 char const* string_desc_arr[] = {
@@ -141,6 +148,9 @@ uint8_t const* tud_descriptor_configuration_cb(uint8_t index) {
 // Descriptor contents must exist long enough for transfer to complete
 uint8_t const* tud_hid_descriptor_report_cb(uint8_t itf) {
     if (itf == 0) {
+        if (our_descriptor->usb_descriptor != nullptr) {
+            return our_descriptor->usb_descriptor;
+        }
         return our_descriptor->descriptor;
     } else if (itf == 1) {
         return config_report_descriptor;
@@ -211,9 +221,17 @@ uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t
 
 void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer, uint16_t bufsize) {
     if (itf == 0) {
-        if ((report_id == 0) && (report_type == 0) && (bufsize > 0)) {
+        // Reports on the interrupt OUT endpoint arrive with report_id 0 and the
+        // ID still in the buffer. Older TinyUSB passed them as type INVALID,
+        // current TinyUSB as type OUTPUT, which looks the same as a control
+        // SET_REPORT for a descriptor without report IDs (like boot keyboard
+        // LEDs), so we only unpack OUTPUT ones for descriptors we know use IDs.
+        if ((report_id == 0) && (bufsize > 0) &&
+            ((report_type == HID_REPORT_TYPE_INVALID) ||
+                ((report_type == HID_REPORT_TYPE_OUTPUT) && (our_descriptor->usb_descriptor != nullptr)))) {
             report_id = buffer[0];
             buffer++;
+            bufsize--;
         }
         handle_set_report0(report_id, buffer, bufsize);
     } else {

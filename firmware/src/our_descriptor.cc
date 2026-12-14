@@ -5,6 +5,7 @@
 #include "ps_auth.h"
 #include "quirks.h"
 #include "remapper.h"
+#include "switch_pro.h"
 
 const uint8_t REPORT_ID_MOUSE = 1;
 const uint8_t REPORT_ID_KEYBOARD = 2;
@@ -308,6 +309,102 @@ const uint8_t our_report_descriptor_horipad[] = {
     0x95, 0x01,        //   Report Count (1)
     0x81, 0x01,        //   Input (Const,Array,Abs,No Wrap,Linear,Preferred State,No Null Position)
     0xC0,              // End Collection
+};
+
+// The report descriptor of a real Pro Controller. It doesn't describe the
+// actual layout of the reports, but that's what the console expects to see.
+const uint8_t our_report_descriptor_switch_pro[] = {
+    0x05, 0x01,                    // Usage Page (Generic Desktop Ctrls)
+    0x15, 0x00,                    // Logical Minimum (0)
+    0x09, 0x04,                    // Usage (Joystick)
+    0xA1, 0x01,                    // Collection (Application)
+    0x85, 0x30,                    //   Report ID (48)
+    0x05, 0x01,                    //   Usage Page (Generic Desktop Ctrls)
+    0x05, 0x09,                    //   Usage Page (Button)
+    0x19, 0x01,                    //   Usage Minimum (0x01)
+    0x29, 0x0A,                    //   Usage Maximum (0x0A)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x01,                    //   Logical Maximum (1)
+    0x75, 0x01,                    //   Report Size (1)
+    0x95, 0x0A,                    //   Report Count (10)
+    0x55, 0x00,                    //   Unit Exponent (0)
+    0x65, 0x00,                    //   Unit (None)
+    0x81, 0x02,                    //   Input (Data,Var,Abs)
+    0x05, 0x09,                    //   Usage Page (Button)
+    0x19, 0x0B,                    //   Usage Minimum (0x0B)
+    0x29, 0x0E,                    //   Usage Maximum (0x0E)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x01,                    //   Logical Maximum (1)
+    0x75, 0x01,                    //   Report Size (1)
+    0x95, 0x04,                    //   Report Count (4)
+    0x81, 0x02,                    //   Input (Data,Var,Abs)
+    0x75, 0x01,                    //   Report Size (1)
+    0x95, 0x02,                    //   Report Count (2)
+    0x81, 0x03,                    //   Input (Const,Var,Abs)
+    0x0B, 0x01, 0x00, 0x01, 0x00,  //   Usage (0x010001)
+    0xA1, 0x00,                    //   Collection (Physical)
+    0x0B, 0x30, 0x00, 0x01, 0x00,  //     Usage (0x010030)
+    0x0B, 0x31, 0x00, 0x01, 0x00,  //     Usage (0x010031)
+    0x0B, 0x32, 0x00, 0x01, 0x00,  //     Usage (0x010032)
+    0x0B, 0x35, 0x00, 0x01, 0x00,  //     Usage (0x010035)
+    0x15, 0x00,                    //     Logical Minimum (0)
+    0x27, 0xFF, 0xFF, 0x00, 0x00,  //     Logical Maximum (65534)
+    0x75, 0x10,                    //     Report Size (16)
+    0x95, 0x04,                    //     Report Count (4)
+    0x81, 0x02,                    //     Input (Data,Var,Abs)
+    0xC0,                          //   End Collection
+    0x0B, 0x39, 0x00, 0x01, 0x00,  //   Usage (0x010039)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x07,                    //   Logical Maximum (7)
+    0x35, 0x00,                    //   Physical Minimum (0)
+    0x46, 0x3B, 0x01,              //   Physical Maximum (315)
+    0x65, 0x14,                    //   Unit (Degrees)
+    0x75, 0x04,                    //   Report Size (4)
+    0x95, 0x01,                    //   Report Count (1)
+    0x81, 0x02,                    //   Input (Data,Var,Abs)
+    0x05, 0x09,                    //   Usage Page (Button)
+    0x19, 0x0F,                    //   Usage Minimum (0x0F)
+    0x29, 0x12,                    //   Usage Maximum (0x12)
+    0x15, 0x00,                    //   Logical Minimum (0)
+    0x25, 0x01,                    //   Logical Maximum (1)
+    0x75, 0x01,                    //   Report Size (1)
+    0x95, 0x04,                    //   Report Count (4)
+    0x81, 0x02,                    //   Input (Data,Var,Abs)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x34,                    //   Report Count (52)
+    0x81, 0x03,                    //   Input (Const,Var,Abs)
+    0x06, 0x00, 0xFF,              //   Usage Page (Vendor Defined 0xFF00)
+    0x85, 0x21,                    //   Report ID (33)
+    0x09, 0x01,                    //   Usage (0x01)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x3F,                    //   Report Count (63)
+    0x81, 0x03,                    //   Input (Const,Var,Abs)
+    0x85, 0x81,                    //   Report ID (-127)
+    0x09, 0x02,                    //   Usage (0x02)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x3F,                    //   Report Count (63)
+    0x81, 0x03,                    //   Input (Const,Var,Abs)
+    0x85, 0x01,                    //   Report ID (1)
+    0x09, 0x03,                    //   Usage (0x03)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x3F,                    //   Report Count (63)
+    0x91, 0x83,                    //   Output (Const,Var,Abs,Volatile)
+    0x85, 0x10,                    //   Report ID (16)
+    0x09, 0x04,                    //   Usage (0x04)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x3F,                    //   Report Count (63)
+    0x91, 0x83,                    //   Output (Const,Var,Abs,Volatile)
+    0x85, 0x80,                    //   Report ID (-128)
+    0x09, 0x05,                    //   Usage (0x05)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x3F,                    //   Report Count (63)
+    0x91, 0x83,                    //   Output (Const,Var,Abs,Volatile)
+    0x85, 0x82,                    //   Report ID (-126)
+    0x09, 0x06,                    //   Usage (0x06)
+    0x75, 0x08,                    //   Report Size (8)
+    0x95, 0x3F,                    //   Report Count (63)
+    0x91, 0x83,                    //   Output (Const,Var,Abs,Volatile)
+    0xC0,                          // End Collection
 };
 
 uint8_t const our_report_descriptor_ps4[] = {
@@ -715,6 +812,22 @@ const our_descriptor_def_t our_descriptors[] = {
         .default_value = ps4_stadia_default_value,  // sic
         .passthrough_map = xac_compat_passthrough_map,
         .passthrough_map_length = sizeof(xac_compat_passthrough_map) / sizeof(xac_compat_passthrough_map[0]),
+    },
+    {
+        .idx = 6,
+        // Mappings use the Horipad layout, switch_pro.cc translates.
+        .descriptor = our_report_descriptor_horipad,
+        .descriptor_length = sizeof(our_report_descriptor_horipad),
+        .usb_descriptor = our_report_descriptor_switch_pro,
+        .usb_descriptor_length = sizeof(our_report_descriptor_switch_pro),
+        .vid = 0x057E,
+        .pid = 0x2009,
+        .main_loop_task = switch_pro_main_loop_task,
+        .handle_received_report = switch_pro_handle_received_report,
+        .handle_set_report = switch_pro_handle_set_report,
+        .clear_report = horipad_clear_report,
+        .default_value = horipad_default_value,
+        .send_report = switch_pro_send_report,
     },
 };
 
