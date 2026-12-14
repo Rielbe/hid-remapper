@@ -24,6 +24,11 @@ static uint8_t get_buffer[64];
 
 static bool ready_to_send = true;
 
+static bool has_out_endpoint(uint8_t dev_addr, uint8_t instance) {
+    tuh_itf_info_t info;
+    return tuh_hid_itf_get_info(dev_addr, instance, &info) && (info.desc.bNumEndpoints >= 2);
+}
+
 void do_queue_out_report(const uint8_t* report, uint16_t len, uint8_t report_id, uint8_t dev_addr, uint8_t interface, OutType type) {
     if (oor_items == OOR_BUFSIZE) {
         printf("out overflow!\n");
@@ -62,7 +67,18 @@ void do_queue_get_report(uint8_t report_id, uint8_t dev_addr, uint8_t interface,
 void do_send_out_report() {
     if ((oor_items > 0) && ready_to_send) {
         outgoing_out_report_t* out = &(outgoing_out_reports[oor_head]);
-        if ((out->type == OutType::OUTPUT) || (out->type == OutType::SET_FEATURE)) {
+        if ((out->type == OutType::OUTPUT) && has_out_endpoint(out->dev_addr, out->interface)) {
+            // Like the Linux HID driver, use the interrupt OUT endpoint when
+            // there is one. Some devices ignore output reports sent as SET_REPORT.
+            if (!tuh_hid_send_ready(out->dev_addr, out->interface)) {
+                return;
+            }
+            uint8_t skip = (out->report_id != 0) ? 1 : 0;
+            // if it fails, drop it, same as a failed SET_REPORT
+            tuh_hid_send_report(out->dev_addr, out->interface, out->report_id, out->report + skip, out->len - skip);
+            oor_head = (oor_head + 1) % OOR_BUFSIZE;
+            oor_items--;
+        } else if ((out->type == OutType::OUTPUT) || (out->type == OutType::SET_FEATURE)) {
             if (tuh_hid_set_report(out->dev_addr, out->interface, out->report_id, (out->type == OutType::OUTPUT) ? HID_REPORT_TYPE_OUTPUT : HID_REPORT_TYPE_FEATURE, out->report, out->len)) {
                 ready_to_send = false;
                 oor_head = (oor_head + 1) % OOR_BUFSIZE;
