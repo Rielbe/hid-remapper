@@ -3,3 +3,4 @@ firmware-bluetooth/build
 firmware/build
 firmware-bluetooth/sdk
 firmware-bluetooth/artifacts
+firmware/build-meisterconverter/
